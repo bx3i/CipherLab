@@ -1,9 +1,18 @@
+import os
+import time
 import base64
 import binascii
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__)
+
+MAX_TEXT_LENGTH = 50000
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024  # 1 MB حد أقصى لحجم الطلب
+
+RATE_LIMIT_MAX_REQUESTS = 60
+RATE_LIMIT_WINDOW_SECONDS = 60
+_request_logs = defaultdict(deque)
 
 MORSE_CODE_DICT = {
     'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.',
@@ -22,6 +31,52 @@ MORSE_CODE_DICT = {
 }
 
 REVERSE_MORSE_DICT = {value: key for key, value in MORSE_CODE_DICT.items()}
+
+
+def _get_client_ip():
+    forwarded_for = request.headers.get("X-Forwarded-For", "")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip()
+    return request.remote_addr or "unknown"
+
+
+def _is_rate_limited(client_ip):
+    now = time.time()
+    timestamps = _request_logs[client_ip]
+    while timestamps and now - timestamps[0] > RATE_LIMIT_WINDOW_SECONDS:
+        timestamps.popleft()
+    if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS:
+        return True
+    timestamps.append(now)
+    return False
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self';"
+    )
+    return response
+
+
+@app.errorhandler(413)
+def payload_too_large(_error):
+    return jsonify({
+        "success": False,
+        "error": "حجم البيانات المرسلة كبير جداً. الحد الأقصى المسموح به هو 1 ميجابايت."
+    }), 413
 
 
 def process_morse(text, mode):
@@ -188,14 +243,30 @@ def index():
 
 @app.route("/api/process", methods=["POST"])
 def api_process():
+    client_ip = _get_client_ip()
+    if _is_rate_limited(client_ip):
+        return jsonify({
+            "success": False,
+            "error": "تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار دقيقة ثم المحاولة."
+        }), 429
+
     data = request.get_json(silent=True)
-    if not data:
+    if not isinstance(data, dict):
         return jsonify({"success": False, "error": "تنسيق البيانات المرسلة غير صالح."}), 400
 
     tool = data.get("tool", "")
     text = data.get("text", "")
     mode = data.get("mode", "encode")
     shift = data.get("shift", 3)
+
+    if not isinstance(tool, str) or not isinstance(text, str) or not isinstance(mode, str):
+        return jsonify({"success": False, "error": "أنواع البيانات المدخلة غير صالحة."}), 400
+
+    if len(text) > MAX_TEXT_LENGTH:
+        return jsonify({
+            "success": False,
+            "error": f"النص المدخل طويل جداً. الحد الأقصى المسموح به هو {MAX_TEXT_LENGTH} حرف."
+        }), 400
 
     try:
         if tool == "morse":
@@ -232,4 +303,5 @@ def api_process():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    app.run(debug=debug_mode)
