@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherLab – Encryption & Decryption Laboratory</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-brand">
+            <div class="logo-badge">CL</div>
+            <div class="brand-text">
+                <h1>CipherLab</h1>
+                <span>Encryption & Decryption Laboratory</span>
+            </div>
+        </div>
+
+        <nav class="nav-links">
+            <button class="nav-btn active" id="nav-lab-btn" data-view="lab">المختبر</button>
+            <button class="nav-btn" id="nav-guide-btn" data-view="guide">دليل الاستخدام</button>
+            <button class="nav-btn godfather-nav-btn" id="nav-creator-btn">مبرمج الموقع</button>
+            <button class="theme-toggle" id="theme-toggle-btn" title="تبديل المظهر">
+                <span id="theme-icon">☀️</span>
+            </button>
+        </nav>
+    </header>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <main id="lab-view" class="container view-section active">
+        <section class="hero-banner">
+            <div class="hero-content">
+                <span class="badge-pill">مختبر التشفير وتحليل النصوص الرقمي</span>
+                <h2>أدوات احترافية للتشفير، الترميز، وتحليل البيانات النصية</h2>
+                <p>بيئة عمل متكاملة تتيح لك تجربة الخوارزميات الكلاسيكية وأنظمة الترميز القياسية وتحليل النصوص بدقة وسرعة.</p>
+            </div>
+            <div class="godfather-signature-card">
+                <img src="{{ url_for('static', filename='images/godfather.gif') }}" alt="العراب" class="signature-gif">
+                <div class="signature-info">
+                    <span class="signature-label">تطوير وتصميم</span>
+                    <strong class="signature-name">العراب</strong>
+                    <span class="signature-sub">THE GODFATHER</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="lab-grid">
+            <aside class="tools-sidebar">
+                <h3 class="sidebar-title">الأدوات المتاحة (6)</h3>
+                <div class="tools-list" id="tools-menu">
+                    <button class="tool-item active" data-tool="morse">
+                        <span class="tool-icon">📡</span>
+                        <div class="tool-meta">
+                            <strong>Morse Code</strong>
+                            <small>شفرة مورس القياسية</small>
+                        </div>
+                    </button>
+
+                    <button class="tool-item" data-tool="caesar">
+                        <span class="tool-icon">🏛️</span>
+                        <div class="tool-meta">
+                            <strong>Caesar Cipher</strong>
+                            <small>تشفير الإزاحة الكلاسيكي</small>
+                        </div>
+                    </button>
+
+                    <button class="tool-item" data-tool="base64">
+                        <span class="tool-icon">🔐</span>
+                        <div class="tool-meta">
+                            <strong>Base64 Codec</strong>
+                            <small>ترميز وفك ترميز Base64</small>
+                        </div>
+                    </button>
+
+                    <button class="tool-item" data-tool="binary">
+                        <span class="tool-icon">01</span>
+                        <div class="tool-meta">
+                            <strong>Binary Translator</strong>
+                            <small>محول النظام الثنائي UTF-8</small>
+                        </div>
+                    </button>
+
+                    <button class="tool-item" data-tool="rot13">
+                        <span class="tool-icon">🔄</span>
+                        <div class="tool-meta">
+                            <strong>ROT13 Cipher</strong>
+                            <small>تدوير الحروف 13 مرتبة</small>
+                        </div>
+                    </button>
+
+                    <button class="tool-item" data-tool="analyzer">
+                        <span class="tool-icon">📊</span>
+                        <div class="tool-meta">
+                            <strong>Text Analyzer</strong>
+                            <small>محلل الإحصائيات النصية</small>
+                        </div>
+                    </button>
+                </div>
+            </aside>
+
+            <section class="workspace-card">
+                <div class="workspace-header">
+                    <div>
+                        <span class="tool-category-badge" id="tool-type-badge">Encoding / Decoding</span>
+                        <h2 id="active-tool-title">Morse Code Converter</h2>
+                        <p id="active-tool-desc">تحويل النصوص الإنجليزية والأرقام إلى شفرة مورس والعكس مع الفصل الصحيح بين الكلمات.</p>
+                    </div>
+                </div>
+
+                <div class="controls-bar" id="tool-controls">
+                    <div class="mode-switcher" id="mode-switcher-group">
+                        <button class="mode-btn active" data-mode="encode" id="mode-encode-btn">تشفير / ترميز (Encode)</button>
+                        <button class="mode-btn" data-mode="decode" id="mode-decode-btn">فك التشفير (Decode)</button>
+                    </div>
+
+                    <div class="shift-control hidden" id="caesar-shift-group">
+                        <label for="shift-input">مقدار الإزاحة (Shift):</label>
+                        <input type="number" id="shift-input" value="3" min="-25" max="25">
+                    </div>
+                </div>
+
+                <div class="io-grid">
+                    <div class="io-box">
+                        <div class="io-label-row">
+                            <label for="input-text">النص المدخل (Input)</label>
+                            <span class="char-counter" id="live-input-count">0 حرف</span>
+                        </div>
+                        <textarea id="input-text" rows="6" placeholder="أدخل النص هنا للمعالجة..."></textarea>
+                    </div>
+
+                    <div class="action-buttons-row">
+                        <button class="btn-primary" id="execute-btn">تنفيذ العملية ⚡</button>
+                        <button class="btn-secondary" id="clear-btn">مسح الكل 🗑️</button>
+                    </div>
+
+                    <div class="io-box" id="text-output-container">
+                        <div class="io-label-row">
+                            <label for="output-text">النتيجة (Output)</label>
+                            <div class="output-actions">
+                                <button class="btn-small" id="reuse-btn" title="نقل النتيجة إلى خانة الإدخال">إعادة استخدام كمدخل ⬆️</button>
+                                <button class="btn-small btn-accent" id="copy-btn">نسخ النتيجة 📋</button>
+                            </div>
+                        </div>
+                        <textarea id="output-text" rows="6" readonly placeholder="ستظهر النتيجة هنا..."></textarea>
+                    </div>
+
+                    <div class="stats-grid hidden" id="stats-output-container">
+                        <div class="stat-card">
+                            <span class="stat-label">إجمالي الأحرف</span>
+                            <strong class="stat-value" id="stat-total-chars">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">الأحرف دون مسافات</span>
+                            <strong class="stat-value" id="stat-no-spaces">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">عدد الكلمات</span>
+                            <strong class="stat-value" id="stat-words">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">عدد الأرقام</span>
+                            <strong class="stat-value" id="stat-digits">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">الرموز الخاصة</span>
+                            <strong class="stat-value" id="stat-special">0</strong>
+                        </div>
+                        <div class="stat-card highlight-stat">
+                            <span class="stat-label">الأكثر تكراراً</span>
+                            <strong class="stat-value" id="stat-most-common">-</strong>
+                            <small class="stat-sub" id="stat-most-count">0 مرة</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="security-disclaimer">
+                    <span>⚠️ تنبيه تعليمي:</span> الأدوات الموجودة في هذا المختبر مخصصة للأغراض التعليمية والتجريبية وفهم آليات الترميز والتشفير الكلاسيكي، ولا تُستخدم لحماية البيانات الحساسة أو كلمات المرور.
+                </div>
+            </section>
+        </section>
+
+        <section class="history-section">
+            <div class="history-header">
+                <h3>سجل آخر 5 عمليات (Local Storage)</h3>
+                <button class="btn-small" id="clear-history-btn">مسح السجل</button>
+            </div>
+            <div class="history-list" id="history-list">
+                <p class="empty-history">لا توجد عمليات مسجلة بعد. ابدأ بتجربة إحدى الأدوات!</p>
+            </div>
+        </section>
+    </main>
+
+    <section id="guide-view" class="container view-section hidden">
+        <div class="guide-header">
+            <span class="badge-pill">الدليل الشامل للمستخدم</span>
+            <h2>دليل استخدام مختبر CipherLab</h2>
+            <p>مرجع مبسط وتفاعلي لفهم أساسيات الترميز والتشفير وكيفية الاستفادة من كل أداة داخل المختبر.</p>
+        </div>
+
+        <div class="guide-intro-grid">
+            <div class="guide-card">
+                <h3>1. ما هو CipherLab؟</h3>
+                <p>هو مختبر رقمي تفاعلي يجمع أهم أدوات تحويل النصوص، الترميز القياسي، التشفير الكلاسيكي، والتحليل الإحصائي للنصوص في واجهة واحدة سريعة وسهلة الاستخدام.</p>
+            </div>
+            <div class="guide-card">
+                <h3>2. الهدف من إنشاء الموقع</h3>
+                <p>توفير بيئة تعليمية وعملية تساعد الطلاب والمطورين والمستخدمين على فهم كيفية تمثيل البيانات رقمياً وتحويلها دون الحاجة لتثبيت برامج معقدة.</p>
+            </div>
+            <div class="guide-card">
+                <h3>3. الفرق بين Encoding و Encryption و Decoding</h3>
+                <ul>
+                    <li><strong>Encoding (الترميز):</strong> تحويل البيانات إلى صيغة قياسية لسهولة النقل أو العرض (مثل Base64 و Binary و Morse)، ولا يعتمد على مفتاح سري.</li>
+                    <li><strong>Encryption (التشفير):</strong> إخفاء معنى النص باستخدام قاعدة أو مفتاح (مثل Caesar Cipher) بحيث لا يُقرأ إلا بمعرفة المفتاح.</li>
+                    <li><strong>Decoding (فك الترميز/التشفير):</strong> العملية العكسية لإعادة البيانات إلى شكلها الأصلي المقروء.</li>
+                </ul>
+            </div>
+        </div>
+
+        <h3 class="guide-section-heading">شرح الأدوات الست وأمثلة تفاعلية</h3>
+
+        <div class="guide-tools-grid">
+            <div class="guide-tool-card">
+                <div class="gt-header">
+                    <span class="gt-icon">📡</span>
+                    <h4>1. Morse Code Converter</h4>
+                </div>
+                <p>تحول الحروف الإنجليزية والأرقام وعلامات الترقيم إلى سلسلة من النقاط (.) والشرطات (-)، مع الفصل بين الحروف بمسافة وبين الكلمات بـ ( / ).</p>
+                <div class="gt-example">
+                    <span>مثال: <code>SOS</code> ➔ <code>... --- ...</code></span>
+                    <button class="btn-small try-example-btn" data-tool="morse" data-mode="encode" data-sample="HELLO WORLD">جرّب المثال في المختبر ↗</button>
+                </div>
+            </div>
+
+            <div class="guide-tool-card">
+                <div class="gt-header">
+                    <span class="gt-icon">🏛️</span>
+                    <h4>2. Caesar Cipher</h4>
+                </div>
+                <p>إحدى أقدم خوارزميات التشفير؛ تقوم بإزاحة كل حرف إنجليزي بمقدار رقم محدد (Shift) مع الحفاظ على حالة الأحرف الكبيرة والصغيرة.</p>
+                <div class="gt-example">
+                    <span>مثال (Shift = 3): <code>Cipher</code> ➔ <code>Flskhu</code></span>
+                    <button class="btn-small try-example-btn" data-tool="caesar" data-mode="encode" data-sample="CipherLab 2026" data-shift="3">جرّب المثال في المختبر ↗</button>
+                </div>
+            </div>
+
+            <div class="guide-tool-card">
+                <div class="gt-header">
+                    <span class="gt-icon">🔐</span>
+                    <h4>3. Base64 Encoder / Decoder</h4>
+                </div>
+                <p>نظام ترميز يحول البيانات النصية الثنائية (UTF-8) إلى 64 رمزاً قابلاً للطباعة، ويُستخدم بكثرة في نقل البيانات عبر الإنترنت والبريد الإلكتروني.</p>
+                <div class="gt-example">
+                    <span>مثال: <code>Admin</code> ➔ <code>QWRtaW4=</code></span>
+                    <button class="btn-small try-example-btn" data-tool="base64" data-mode="encode" data-sample="CipherLab Security">جرّب المثال في المختبر ↗</button>
+                </div>
+            </div>
+
+            <div class="guide-tool-card">
+                <div class="gt-header">
+                    <span class="gt-icon">01</span>
+                    <h4>4. Binary Translator</h4>
+                </div>
+                <p>يترجم النصوص العربية والإنجليزية إلى لغة الآلة (0 و 1) بنظام UTF-8 حيث يمثل كل بايت 8 بتات مفصولة بمسافة.</p>
+                <div class="gt-example">
+                    <span>مثال: <code>Hi</code> ➔ <code>01001000 01101001</code></span>
+                    <button class="btn-small try-example-btn" data-tool="binary" data-mode="encode" data-sample="مرحبا CipherLab">جرّب المثال في المختبر ↗</button>
+                </div>
+            </div>
+
+            <div class="guide-tool-card">
+                <div class="gt-header">
+                    <span class="gt-icon">🔄</span>
+                    <h4>5. ROT13</h4>
+                </div>
+                <p>حالة خاصة من تشفير قيصر تعتمد على تدوير الحروف الإنجليزية 13 مرتبة. المميز فيها أن تطبيقها مرتين يعيد النص الأصلي تلقائياً.</p>
+                <div class="gt-example">
+                    <span>مثال: <code>Hello</code> ➔ <code>Uryyb</code></span>
+                    <button class="btn-small try-example-btn" data-tool="rot13" data-mode="encode" data-sample="Secret Message">جرّب المثال في المختبر ↗</button>
+                </div>
+            </div>
+
+            <div class="guide-tool-card">
+                <div class="gt-header">
+                    <span class="gt-icon">📊</span>
+                    <h4>6. Text Analyzer</h4>
+                </div>
+                <p>أداة فحص دقيقة تحسب إجمالي الأحرف، الأحرف دون مسافات، عدد الكلمات، الأرقام، الرموز الخاصة، وتكشف أكثر حرف تكراراً.</p>
+                <div class="gt-example">
+                    <span>مثال: تحليل فقرة نصية كاملة في ثوانٍ.</span>
+                    <button class="btn-small try-example-btn" data-tool="analyzer" data-mode="encode" data-sample="CipherLab 2026! مختبر التشفير رقم 1.">جرّب المثال في المختبر ↗</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="guide-footer-grid">
+            <div class="guide-card">
+                <h3>خصائص الواجهة والأزرار</h3>
+                <ul>
+                    <li><strong>نسخ النتيجة (Copy):</strong> ينسخ المخرج فوراً إلى الحافظة.</li>
+                    <li><strong>إعادة استخدام كمدخل:</strong> ينقل الناتج إلى خانة الإدخال لتطبيق عملية أخرى عليه مباشرة.</li>
+                    <li><strong>سجل العمليات:</strong> يحفظ آخر 5 عمليات تلقائياً في متصفحك عبر Local Storage.</li>
+                    <li><strong>تبديل المظهر:</strong> التبديل بين الوضع الليلي (Dark) والنهاري (Light).</li>
+                </ul>
+            </div>
+            <div class="guide-card">
+                <h3>الأخطاء الشائعة والحدود الأمنية</h3>
+                <ul>
+                    <li><strong>شفرة مورس:</strong> لا تدعم الحروف العربية؛ أدخل حروفاً إنجليزية أو أرقاماً فقط.</li>
+                    <li><strong>فك ترميز Base64 أو Binary:</strong> يجب أن يكون النص المدخل مطابقاً للقواعد القياسية دون نقص في البتات أو الرموز.</li>
+                    <li><strong>الحدود الأمنية:</strong> هذه الأدوات تعليمية وليست بديلاً عن خوارزميات التشفير الحديثة مثل AES-256 أو RSA.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <div id="godfather-overlay" class="godfather-overlay" aria-hidden="true">
+        <div class="godfather-backdrop" id="godfather-backdrop"></div>
+        <div class="godfather-red-glow"></div>
+        <button class="godfather-close-btn" id="godfather-close-btn" aria-label="إغلاق">✕</button>
+
+        <div class="godfather-stage">
+            <div class="godfather-media-wrapper">
+                <img src="{{ url_for('static', filename='images/godfather.gif') }}" alt="العراب" class="godfather-gif">
+            </div>
+
+            <div class="godfather-identity">
+                <h2 class="godfather-ar-name" id="gf-ar-name"></h2>
+                <p class="godfather-en-title" id="gf-en-title"></p>
+                <span class="godfather-role" id="gf-role"></span>
+                <blockquote class="godfather-quote" id="gf-quote"></blockquote>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
